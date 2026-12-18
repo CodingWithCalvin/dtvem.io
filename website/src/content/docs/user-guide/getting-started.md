@@ -151,6 +151,8 @@ Pin versions for your project by creating a `.dtvem/runtimes.json` file:
 
 This creates a config file that ensures everyone on your team uses the same version. Commit it to Git!
 
+Projects that already pin their versions for another tool work too: dtvem reads `.tool-versions`, `.node-version`, `.nvmrc`, `.python-version`, `.ruby-version` and a Python `.venv`. See [Version Files](/docs/user-guide/concepts#version-files).
+
 If a project pins a version you haven't installed, dtvem names the file that pins it and gives you the `dtvem install` command. To run one command with another version without changing the file, add a flag to it:
 
 ```bash
@@ -168,9 +170,11 @@ If your project already has a `.dtvem/runtimes.json`, install all runtimes at on
 > dtvem install
 ```
 
+`dtvem install` reads only `.dtvem/runtimes.json`. For a project pinned with other version files, run `dtvem current`, which offers to install any version that's missing.
+
 ## Check Current Versions
 
-See which versions are active:
+See which versions are active, and the file that set each one:
 
 ```bash
 > dtvem current

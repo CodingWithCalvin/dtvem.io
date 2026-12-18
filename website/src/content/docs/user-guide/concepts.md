@@ -38,7 +38,7 @@ dtvem determines which version to use based on a priority system:
 
 ### Priority Order
 
-1. **Local version** — `.dtvem/runtimes.json` in the current directory or any parent directory
+1. **Local version** — the nearest version file for the runtime, in the current directory or any parent directory (see [Version Files](#version-files))
 2. **Global version** — `~/.dtvem/config/runtimes.json`
 3. **System fallback** — If no dtvem version is configured, commands fall through to system-installed versions
 
@@ -67,6 +67,67 @@ Set a local version with:
 > dtvem local python 3.12.0
 ```
 
+`dtvem local` writes `.dtvem/runtimes.json`, but you don't have to use it: dtvem also reads the version files other tools use, so a project already pinned with `.nvmrc`, `.python-version`, `.tool-versions` and the like works as it is.
+
+### Version Files
+
+In each directory, dtvem checks these files in order and uses the first one that sets a version for the runtime:
+
+| Order | File | Runtime | Also used by |
+|-------|------|---------|--------------|
+| 1 | `.dtvem/runtimes.json` | All | — |
+| 2 | `.tool-versions` | All | asdf, mise |
+| 3 | `.node-version`, then `.nvmrc` | Node.js | fnm, nodenv, nvm |
+| 3 | `.python-version` | Python | pyenv, uv |
+| 3 | `.ruby-version` | Ruby | rbenv, chruby, rvm |
+| 4 | `.venv/pyvenv.cfg` | Python | venv, uv |
+
+A `.dtvem/runtimes.json` or `.tool-versions` that doesn't list the runtime is skipped. A `.tool-versions` that pins only `golang`, for example, doesn't hide the `.nvmrc` beside it or a pin in a parent directory.
+
+#### What a Version File Can Contain
+
+- **A version number**, exact (`22.12.0`) or partial (`22`, `22.12`). A partial version uses the newest installed version that matches, so `22` picks your newest installed 22.x. Partial versions work in these files only; `.dtvem/runtimes.json` takes exact versions.
+- **The runtime's usual prefix**: `v22.12.0` for Node.js, `python-3.12.4` for Python, `ruby-3.3.6` for Ruby.
+- **Ruby pre-releases**, as exact versions such as `4.0.0-preview2` or `3.4.0-rc1`. A release ranks above its own pre-releases, so `4.0` picks 4.0.0 over 4.0.0-preview2.
+- **Comments and blank lines**, which are skipped. dtvem uses the first word of the first remaining line, as pyenv and rbenv do.
+
+In `.tool-versions`, each line is `<tool> <version>...`. dtvem reads the line for `nodejs` (or `node`), `python` or `ruby`, uses its first version, and ignores the lines for other tools:
+
+```
+# .tool-versions
+golang 1.23.0
+nodejs 22.12.0
+python 3.12.4 3.11.9
+```
+
+Here Node.js resolves to 22.12.0 and Python to 3.12.4.
+
+Values that aren't version numbers are not supported. These include `.nvmrc` aliases like `lts/*` or `lts/iron`, pyenv's `system` or a virtualenv name in `.python-version`, `system`, `ref:` or `path:` in `.tool-versions`, and an empty file. dtvem reports them instead of quietly using another version, so a project's pin is never silently ignored:
+
+```
+✗ /home/user/projects/myapp/.nvmrc asks for "lts/*": dtvem supports only version numbers (x, x.y or x.y.z)
+```
+
+#### Python Virtual Environments
+
+When nothing else in a directory pins Python, dtvem reads the project's `.venv/pyvenv.cfg` and uses the Python version the virtual environment was built from:
+
+- **Exact version first.** If that version isn't installed, dtvem uses the newest installed version with the same major.minor, since a virtual environment's compiled packages depend on the minor version. If there's none, it reports the major.minor (for example, Python 3.12) as not installed.
+- **dtvem's own install runs**, not the virtual environment's interpreter. To use the packages installed in the environment, activate it or use `uv run`.
+- **Some `.venv` directories are ignored**: one without a `pyvenv.cfg`, and one in your home directory, which is a user-wide environment rather than a project's.
+
+#### Seeing Which File Set a Version
+
+`dtvem current` shows each runtime's version and the file that set it:
+
+```
+> dtvem current node
+Runtime  Version  Status       Source
+Node.js  22.12.0  ✓ installed  /home/user/projects/myapp/.nvmrc
+```
+
+If a version isn't installed, `dtvem current` offers to install it, and `dtvem current --yes` installs it without asking. `dtvem install` with no arguments reads only `.dtvem/runtimes.json`, so use `dtvem current` to install what the other version files ask for.
+
 ### Global Versions
 
 Global versions are your default fallback when no local version is configured:
@@ -79,15 +140,16 @@ Global configuration is stored in `~/.dtvem/config/runtimes.json`.
 
 ### Directory Walking
 
-When resolving a local version, dtvem walks up the directory tree from your current working directory until it finds a `.dtvem/runtimes.json` file or reaches the filesystem root.
+When resolving a local version, dtvem starts in your current working directory and walks up toward the filesystem root. The nearest directory with a [version file](#version-files) that sets a version for the runtime wins:
 
 ```
-/home/user/projects/myapp/src/components/
-                    ↑
-                    Looking for .dtvem/runtimes.json...
-
-/home/user/projects/myapp/.dtvem/runtimes.json  ← Found!
+/home/user/projects/myapp/src/components/   (nothing here)
+/home/user/projects/myapp/src/              (nothing here)
+/home/user/projects/myapp/                  .nvmrc  ← Found!
+/home/user/projects/                        .dtvem/runtimes.json  (not reached)
 ```
+
+The walk includes your home directory. A version file there, such as an asdf user's `~/.tool-versions` or a `~/.nvmrc`, applies to every directory under your home that doesn't pin its own version, ahead of the global version.
 
 ### Overriding the Version for One Command
 

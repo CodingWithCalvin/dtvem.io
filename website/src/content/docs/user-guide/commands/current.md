@@ -38,23 +38,27 @@ Show the currently active version(s).
 Shows a table with:
 - Runtime name
 - Configured version
-- Installation status (`✓` installed, `✗` missing)
+- Installation status (`✓` installed, `✗` not installed)
+- Source: the file that set the version, such as a project's `.dtvem/runtimes.json`, `.tool-versions` or `.nvmrc`, or the global `runtimes.json` (see [Version Files](/docs/user-guide/concepts#version-files))
+
+Without a runtime argument, runtimes with no version configured are left out. A version file dtvem can't use, such as an `.nvmrc` that asks for `lts/*`, is reported as an error.
 
 ## Examples
 
 ```bash
 # Show all current versions
 > dtvem current
-Runtime    Version    Installed
-Python     3.12.0     ✓
-Node.js    20.10.0    ✓
-Ruby       3.2.0      ✗
+Runtime  Version  Status           Source
+Python   3.12.0   ✓ installed      /home/user/myproject/.python-version
+Node.js  20.10.0  ✓ installed      /home/user/myproject/.dtvem/runtimes.json
+Ruby     3.2.0    ✗ not installed  /home/user/.dtvem/config/runtimes.json
 
-Install missing versions? [Y/n]
+Install missing version(s)? [Y/n]:
 
 # Show current Python version
 > dtvem current python
-Python: 3.12.0 ✓
+Runtime  Version  Status       Source
+Python   3.12.0   ✓ installed  /home/user/myproject/.python-version
 
 # Check without prompts (CI/CD)
 > dtvem current --no-install
@@ -70,6 +74,8 @@ After cloning a project, check if you have the required versions:
 > cd myproject
 > dtvem current
 ```
+
+This works whichever version files the project uses. `dtvem install` with no arguments reads only `.dtvem/runtimes.json`, so `dtvem current` is the way to install what `.tool-versions`, `.nvmrc`, `.python-version` or `.ruby-version` asks for.
 
 ### CI/CD Pipelines
 

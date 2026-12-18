@@ -30,6 +30,7 @@ Creates or updates `.dtvem/runtimes.json` in the current directory. This version
 - Applies to the current directory and all subdirectories
 - Overrides the global version
 - Is automatically detected when you `cd` into the directory
+- Takes precedence over other version files in the same directory (`.tool-versions`, `.nvmrc`, `.python-version` and so on; see [Version Files](/docs/user-guide/concepts#version-files))
 
 ### Configuration File
 

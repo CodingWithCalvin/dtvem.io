@@ -65,6 +65,8 @@ Use `--yes` to skip the confirmation:
 > dtvem install --yes
 ```
 
+Bulk mode reads only `.dtvem/runtimes.json`. To install what other version files ask for (`.tool-versions`, `.nvmrc`, `.python-version`, `.ruby-version`), run [`dtvem current`](/docs/user-guide/commands/current), which offers to install any missing version.
+
 ### Auto Global
 
 If no global version is set for a runtime, the first installed version is automatically set as global.

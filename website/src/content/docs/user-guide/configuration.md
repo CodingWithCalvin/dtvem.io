@@ -105,9 +105,25 @@ Project-specific runtime versions. Create this file in your project root.
 - Include all runtimes your project needs
 - Use exact versions for reproducibility
 
+### Version Files From Other Tools
+
+dtvem also reads the files other version managers use to pin a project's version, so you don't need a `.dtvem/runtimes.json` in a project that already has one of these:
+
+| File | Runtime |
+|------|---------|
+| `.tool-versions` (asdf, mise) | Node.js (`nodejs` or `node`), Python, Ruby |
+| `.node-version`, `.nvmrc` | Node.js |
+| `.python-version` | Python |
+| `.ruby-version` | Ruby |
+| `.venv/pyvenv.cfg` | Python |
+
+**Format** (except `pyvenv.cfg`, which venv or uv writes): a version number, exact (`22.12.0`) or partial (`22`, which picks the newest installed 22.x), optionally with the runtime's usual prefix (`v22.12.0`, `python-3.12.4`, `ruby-3.3.6`). Aliases such as `lts/*` and `system` are reported as errors.
+
+In a directory with several of these files, `.dtvem/runtimes.json` comes first, then `.tool-versions`, then the runtime's own file. See [Version Files](/docs/user-guide/concepts#version-files) for the full rules.
+
 ### Global Configuration: runtimes.json
 
-Your default runtime versions when no local configuration exists.
+Your default runtime versions when no version file in the current directory or its parents sets one.
 
 **Location:** `~/.dtvem/config/runtimes.json`
 
