@@ -119,6 +119,20 @@ Your default runtime versions when no local configuration exists.
 > dtvem global node 20.10.0
 ```
 
+### Overriding the Version for One Command
+
+To run a single command with another version than the one these files set, add a flag to the command instead of changing any configuration:
+
+```bash
+# Use the global version instead of the project's
+> npm run start --dtvem-version-override
+
+# Use a named version (a partial version like 20 picks the newest installed 20.x)
+> node app.js --dtvem-version=20.11.0
+```
+
+The flag applies to that command and everything it starts, and is removed before the command runs. There is no environment variable for this. See [Core Concepts](/docs/user-guide/concepts#overriding-the-version-for-one-command) for details.
+
 ---
 
 ## JSON Schema

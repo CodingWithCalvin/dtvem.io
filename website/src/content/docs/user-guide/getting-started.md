@@ -151,6 +151,15 @@ Pin versions for your project by creating a `.dtvem/runtimes.json` file:
 
 This creates a config file that ensures everyone on your team uses the same version. Commit it to Git!
 
+If a project pins a version you haven't installed, dtvem names the file that pins it and gives you the `dtvem install` command. To run one command with another version without changing the file, add a flag to it:
+
+```bash
+> npm run start --dtvem-version-override   # use your global version
+> node app.js --dtvem-version=20.11.0       # use a specific installed version
+```
+
+See [Overriding the Version for One Command](/docs/user-guide/concepts#overriding-the-version-for-one-command) for how these work.
+
 ## Bulk Install from Config
 
 If your project already has a `.dtvem/runtimes.json`, install all runtimes at once:
