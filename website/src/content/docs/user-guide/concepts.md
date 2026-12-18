@@ -42,6 +42,8 @@ dtvem determines which version to use based on a priority system:
 2. **Global version** — `~/.dtvem/config/runtimes.json`
 3. **System fallback** — If no dtvem version is configured, commands fall through to system-installed versions
 
+A flag on the command line can set the version for a single command, ahead of all of these. See [Overriding the Version for One Command](#overriding-the-version-for-one-command).
+
 ### Local Versions
 
 Local versions are configured per-project using a `.dtvem/runtimes.json` file:
@@ -86,6 +88,57 @@ When resolving a local version, dtvem walks up the directory tree from your curr
 
 /home/user/projects/myapp/.dtvem/runtimes.json  ← Found!
 ```
+
+### Overriding the Version for One Command
+
+Sometimes you need to run one command with a different version than the one your project pins, without editing the project's version file. Add one of these flags to any command dtvem shims (`node`, `npm`, `npx`, `python`, `pip`, `ruby`, `gem`, global package commands like `tsc`, and so on):
+
+| Flag | Runs the command with |
+|------|-----------------------|
+| `--dtvem-version-override` | The runtime's global version |
+| `--dtvem-version=<version>` or `--dtvem-version <version>` | The version you name |
+
+```bash
+# Use your global Node.js version instead of the project's
+> npm run start --dtvem-version-override
+
+# Use a specific installed version
+> node app.js --dtvem-version=20.11.0
+
+# A partial version picks the newest installed match (here, the newest 20.x)
+> npm test --dtvem-version=20
+```
+
+How the flags work:
+
+- **They can go anywhere** in the command's arguments. The shim takes them out before running the command, so the command itself never sees them.
+- **Commands it starts use the same version.** The shim puts that version's executables first on the command's PATH, so anything the command runs, such as the `node` behind `npm run start`, uses the version you chose instead of going back through the shims and picking up the project's version again.
+- **Typos are caught.** Any other argument starting with `--dtvem-` is an error, so a mistyped flag is never passed on to the command. Using both flags at once is an error too.
+- **The version must be installed.** A version that isn't installed is reported the same way as a pinned one (see below). `--dtvem-version-override` needs a global version; set one with `dtvem global <runtime> <version>`.
+
+There is no environment variable for this: an override applies only to the command you add the flag to.
+
+### When a Pinned Version Isn't Installed
+
+If a project pins a version you haven't installed, the shim tells you which file asked for it, how to install it, and how to run the command with a version you already have. For example, in a project whose `.nvmrc` asks for Node.js 22.12.0, with only 20.11.0 installed and set as your global version:
+
+```
+> npm run start
+✗ Node.js 22.12.0 is not installed
+→ Set by: /home/user/projects/myapp/.nvmrc
+→ To install it, run: dtvem install node 22.12.0
+→ Or change /home/user/projects/myapp/.nvmrc to an installed version, such as 20.11.0
+→ Or run it with your global version, Node.js 20.11.0: npm run start --dtvem-version-override
+dtvem shim error: version not installed
+```
+
+The suggestions depend on where the version came from:
+
+- **A project file** — change the file to an installed version (for a Python `.venv`, recreate it with an installed Python), or rerun the command with one of the flags above. dtvem suggests your global version when it is installed, and otherwise the newest installed version.
+- **Your global version** — switch the global version with `dtvem global`.
+- **A `--dtvem-version` flag** — pass an installed version instead.
+
+You get the same advice when the active version is installed but doesn't have the command you ran, such as `tsc` installed as a global package in another Node.js version only.
 
 ## Directory Structure
 
